@@ -10,6 +10,9 @@ The goal is to let a developer reproduce a buyer question, inspect the answer, a
 - Compare two saved runs locally with [the comparison command](README.md#compare-two-saved-runs). Inspect both quotes, missing pairs and changes in scan settings.
 - Flag conflicting recommendations and conditional advice for human review.
 - Score a classifier against 30 fictional cases. The [benchmark](BENCHMARK.md) exports unlabeled examples and reports mistakes by label.
+- Preview and resume repeated question sets with per-sample checkpoints. The report separates named questions, discovery questions and uncertain labels.
+- Compare quotes, answers, URL changes and provider citation metadata in JSON or HTML.
+- Compare two Search Console Pages CSV exports locally and count exact matches in saved answer sources.
 
 ## Next milestones
 
@@ -17,9 +20,9 @@ The goal is to let a developer reproduce a buyer question, inspect the answer, a
 
 A buyer asks “Which shared inbox can my team self-host?” We should be able to tell whether the same product wins repeatedly, which alternatives appear and how often the answer is unclear.
 
-- Save a question set with stable IDs, buyer constraints, market, language, brand aliases and domains. Tag questions that name the brand or a competitor. Report discovery questions separately from prompted comparisons.
-- Verify one live OpenAI scan before enabling batches. Preview request counts, cap repeats and checkpoint each attempt. Resume only unfinished work and explicitly selected failures.
-- Give each repeat its own sample ID. Keep strict duplicate checks for older files without IDs. Group by question, provider, model, search mode and rule version. Flag mismatches and show before/after evidence in HTML.
+- Save a question set with stable IDs, buyer constraints, market, language, brand aliases and domains. Capture the market and language as explicit settings.
+- Verify one live OpenAI scan and a small resumed batch. Measure cost per completed sample and expose budget limits.
+- Summarize variation across repeats by question and provider. Keep the question mix fixed when comparing two periods.
 
 **Acceptance example.** Five attempts yield two recommendations, one shortlist, one rejection and one timeout. Show two recommendations in four usable answers and one failed attempt. Report ambiguous answers separately. A missing response cannot count as an absent brand.
 
@@ -27,7 +30,7 @@ A buyer asks “Which shared inbox can my team self-host?” We should be able t
 
 For each question, show the exact URLs cited when a competitor wins, when the target wins and when the target is discouraged. Group sources into owned, competitor, third-party and unclassified domains. Preserve the original URL alongside any normalized grouping key.
 
-- Distinguish provider citation annotations, imported source lists and ordinary links in answer text. Preserve citation positions when available.
+- Connect saved provider citation spans to the exact answer passages in the report. Verify whether a source supports the specific claim before drawing conclusions.
 - Count a URL at most once per answer. Allow a reader to inspect every underlying quote. Flag previously unseen alternatives for confirmation before adding them to a tracked set.
 - Expand paired tests for quoted claims, pronouns, buyer constraints and indirect advice. Review labels independently and publish disagreements and per-label scores.
 
@@ -35,7 +38,7 @@ For each question, show the exact URLs cited when a competitor wins, when the ta
 
 ### 3. SEO checks for the pages in the report
 
-Start with a local import of page-level Search Console data for an owned property. Compare clicks, impressions and CTR across matching date ranges. Show regular Search and generative AI metrics separately. Preserve source scope, date range, page and country. Keep missing data distinct from zero.
+Build on the local Pages CSV comparison for an owned property. Compare clicks, impressions and CTR across matching date ranges. Show regular Search and generative AI metrics separately. Preserve source scope, date range, page and country. Keep missing data distinct from zero.
 
 - Offer read-only Search Console access after validating the import. Google’s [generative AI scope](https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms) omits query-level breakdowns and average position. Join by page and period. Never attribute a click to a particular test prompt.
 - For selected owned pages, check response status, redirect destination, canonical URL, indexing directives and readable headings. Label the fetch method. A local fetch alone cannot verify what an AI provider retrieved.

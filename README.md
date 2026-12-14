@@ -61,6 +61,18 @@ The report links the URL citations returned by the API. A citation alone cannot 
 
 </details>
 
+## Repeat a question set
+
+Preview a batch without sending requests. Use a JSON array of distinct questions and a model with web search support.
+
+```sh
+python3 agentclaw.py batch examples/questions.json --brand MarbleRelay --competitor Canvasfin --model "$MODEL" --repeat 3
+```
+
+Add `--run runs/inbox-01` to execute with your OpenAI key. The example plans nine billable requests. Each batch allows up to 100 planned requests. Reuse the same command and folder to resume pending samples. Add `--retry-failed` to also retry failed or interrupted attempts. An interrupted request may already have been billed. Use a new folder for a fresh measurement.
+
+The HTML report separates questions naming a tracked brand from discovery questions. Review flags and incomplete samples have their own counts. Inspect `results.json` for individual failures. A partial batch exits with a failure status. Live provider verification is pending.
+
 ## Compare two saved runs
 
 Pass the earlier and later results files in order. Replace the example paths with your own.
@@ -69,11 +81,21 @@ Pass the earlier and later results files in order. Replace the example paths wit
 python3 agentclaw.py compare runs/BEFORE/results.json runs/AFTER/results.json
 ```
 
-The command prints JSON with both labels and quotes. It matches the exact question after trimming outer spaces and matches brand names without regard to case. Use one sample per question and brand in each run. Repeated pairs are rejected to avoid arbitrary matches.
+The command prints JSON with both labels and quotes. It matches the exact question after trimming outer spaces and matches brand names without regard to case. For repeated imports, include a positive integer `sample` per row. The default is 1. Matching uses the sample number and rejects duplicate keys. Add `--html > runs/comparison.html` to save a side-by-side report.
 
-- **changed / unchanged** compares the saved labels under matching settings. A label change alone cannot establish what caused it.
+- **changed / unchanged** checks labels, exact evidence text, full answers, citation annotations and added or removed URLs. Even a wording change can trigger a difference. Review the quotes before inferring a change in reasoning. A label change alone cannot establish what caused it.
 - **review** flags uncertain advice, different origins, models, providers or rule versions, and imports with unknown settings. Import metadata comes from the person running the command.
 - **missing_before / missing_after** means a question or brand was missing from a run. An answer that omits a tracked brand gets the separate label **absent**.
+
+## Compare Search Console pages
+
+Use two English Pages CSV exports for the same property, scope, country and filters. Required columns are `Top pages` (or `Page` or `URL`), `Clicks` and `Impressions` as plain integer counts. Supply equal, non-overlapping periods and the scope of both exports.
+
+```sh
+python3 agentclaw.py pages before.csv after.csv --scope search --before-dates 2026-10-01:2026-10-07 --after-dates 2026-10-08:2026-10-14
+```
+
+Use `--scope generativeAi` for a separate pair of generative AI exports. Scope and dates are supplied by you. Add `--run runs/inbox-01/results.json` to count answers listing each exact page URL. The JSON output reports click and impression changes and CTR as a fraction. Missing rows have null deltas. An exact URL match cannot attribute a click to a prompt.
 
 ## Check the classifier
 

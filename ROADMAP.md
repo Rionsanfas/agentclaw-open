@@ -13,19 +13,59 @@ The goal is to let a developer reproduce a buyer question, inspect the answer, a
 
 ## Next milestones
 
-| Priority | User outcome | How we’ll check it |
-| --- | --- | --- |
-| 1 · Repeat scans | Run a saved question set, resume partial scans and inspect changes in HTML. | Verify the live OpenAI path first. Simulate a mid-run failure, preserve completed answers, retry only failures and show missing data separately from absence. |
-| 2 · Better evidence | See where a rule is uncertain or misses a condition. | Expand paired tests to cover quoted claims, pronouns, buyer constraints and indirect advice. Review labels independently and publish disagreements and per-label scores. |
-| 3 · More providers | Run the same questions with Gemini and Claude using your own keys. | Test each adapter against saved responses and a live smoke test. Preserve model identity and distinguish provider citations from links in ordinary text. |
-| 4 · Automation | Read a saved report through MCP and send an optional webhook on completion. | Start with read-only access to a selected run. Test that external delivery is disabled by default and excludes keys and raw answers. |
+### 1. Repeatable buyer questions
+
+A buyer asks “Which shared inbox can my team self-host?” We should be able to tell whether the same product wins repeatedly, which alternatives appear and how often the answer is unclear.
+
+- Save a question set with stable IDs, buyer constraints, market, language, brand aliases and domains. Tag questions that name the brand or a competitor. Report discovery questions separately from prompted comparisons.
+- Verify one live OpenAI scan before enabling batches. Preview request counts, cap repeats and checkpoint each attempt. Resume only unfinished work and explicitly selected failures.
+- Give each repeat its own sample ID. Keep strict duplicate checks for older files without IDs. Group by question, provider, model, search mode and rule version. Flag mismatches and show before/after evidence in HTML.
+
+**Acceptance example.** Five attempts yield two recommendations, one shortlist, one rejection and one timeout. Show two recommendations in four usable answers and one failed attempt. Report ambiguous answers separately. A missing response cannot count as an absent brand.
+
+### 2. Citation and decision evidence
+
+For each question, show the exact URLs cited when a competitor wins, when the target wins and when the target is discouraged. Group sources into owned, competitor, third-party and unclassified domains. Preserve the original URL alongside any normalized grouping key.
+
+- Distinguish provider citation annotations, imported source lists and ordinary links in answer text. Preserve citation positions when available.
+- Count a URL at most once per answer. Allow a reader to inspect every underlying quote. Flag previously unseen alternatives for confirmation before adding them to a tracked set.
+- Expand paired tests for quoted claims, pronouns, buyer constraints and indirect advice. Review labels independently and publish disagreements and per-label scores.
+
+**Acceptance example.** The [self-hosting demo](docs/demo.md) cites MarbleRelay while recommending Canvasfin. Keep the citation, the rejection and the competitor recommendation visible together. A source appearing alongside a decision does not establish causation.
+
+### 3. SEO checks for the pages in the report
+
+Start with a local import of page-level Search Console data for an owned property. Compare clicks, impressions and CTR across matching date ranges. Show regular Search and generative AI metrics separately. Preserve source scope, date range, page and country. Keep missing data distinct from zero.
+
+- Offer read-only Search Console access after validating the import. Google’s [generative AI scope](https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms) omits query-level breakdowns and average position. Join by page and period. Never attribute a click to a particular test prompt.
+- For selected owned pages, check response status, redirect destination, canonical URL, indexing directives and readable headings. Label the fetch method. A local fetch alone cannot verify what an AI provider retrieved.
+- Let users record a page change and rerun the original question set. Show the observed changes with the supporting answers and search metrics.
+
+**Acceptance example.** A cited URL redirects to a new page. Display the cited URL and destination together, flag the redirect and preserve both pages’ original metrics.
+
+### 4. Provider coverage and automation
+
+- Add Gemini and Claude with fixture tests and one live smoke test per adapter. Record whether each observation came from an API, a saved answer or a consumer interface.
+- Start MCP with read-only access to one selected run. Add opt-in completion webhooks that omit credentials and raw answers by default.
 
 ## Later candidates
 
 - Ollama for local generation and Perplexity for additional source comparisons.
 - Arabic examples reviewed by fluent speakers, with separate scores for Arabic and English.
 - Python SDK, a documented API and export workflows for Sheets, n8n and Slack.
-- Search Console comparisons with separate measures for search clicks and AI recommendations.
+
+## Related projects
+
+| Project | Design reference |
+| --- | --- |
+| [GEO_public](https://github.com/sjarmak/GEO_public) | Repeated observations and regression checks |
+| [Limelit Open](https://github.com/limelit-co/open) | Branded question filters, source ownership and missing answers |
+| [CiteGEO](https://github.com/ankit373/citegeo) | Citation gaps and observed competitors |
+| [OneGlanse](https://github.com/oneglanse/oneglanse) | Consumer interface measurements |
+| [AWS citation analysis sample](https://github.com/aws-samples/sample-llm-search-citation-analysis-with-amazon-bedrock) | Competitor and source reporting |
+| [CrawlSEO](https://github.com/crawlseo/crawlseo) | Page inspection and read-only MCP |
+| [Open SEO Crawler](https://github.com/puneetindersingh/open-seo-crawler) | Canonical URLs, redirects and crawler comparisons |
+| [Deep in GSC](https://github.com/melihandic/deep-in-gsc) | Date comparisons and page-level search analysis |
 
 ## How to help
 

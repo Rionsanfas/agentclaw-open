@@ -1,21 +1,9 @@
-<p align="center">
-  <img src="docs/answer-review.svg" width="100%" alt="AgentClaw Open. In the fictional self-hosted inbox demo, the answer advises against MarbleRelay and recommends Canvasfin." />
-</p>
-
 <h1 align="center">AgentClaw Open</h1>
 
-<p align="center">See which brands an AI answer recommends, which it rules out, and the exact words behind each label.</p>
+<p align="center">Track which brands AI recommends and see the words behind each decision.</p>
 
 <p align="center">
-  <a href="https://github.com/Rionsanfas/agentclaw-open/actions/workflows/check.yml"><img alt="Automated checks" src="https://github.com/Rionsanfas/agentclaw-open/actions/workflows/check.yml/badge.svg" /></a>
-  <a href="#quick-start"><img alt="Python 3.9 or newer" src="https://img.shields.io/badge/Python-3.9%2B-285783" /></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-137358" /></a>
-</p>
-
-<p align="center">
-  <a href="#quick-start">Quick start</a> ·
   <a href="docs/demo.md">Sample report</a> ·
-  <a href="BENCHMARK.md">Benchmark</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -23,7 +11,7 @@
 
 ## Quick start
 
-Run the fictional demo offline with Python 3.9 or newer. It uses the standard library and works without an API key.
+Run the demo offline with Python 3.9 or newer. No API key or extra packages required.
 
 ```sh
 git clone https://github.com/Rionsanfas/agentclaw-open.git
@@ -37,7 +25,15 @@ Open the printed HTML path in your browser. Each run creates a timestamped folde
 
 In the [sample report](docs/demo.md), the answer cites MarbleRelay’s hosting page and advises the buyer to avoid MarbleRelay for self-hosting. Counting citations alone would miss that rejection.
 
-Each answer gets one [label per tracked brand](RUBRIC.md). **Absent** means the name was missing from the visible answer. **Mentioned** covers a reference in passing. **Shortlisted** means the buyer was invited to compare. **Recommended** and **discouraged** capture advice to choose or avoid a product.
+Each tracked brand gets one [label](RUBRIC.md) per answer.
+
+| Label | What the answer says |
+| --- | --- |
+| Absent | The brand doesn’t appear. |
+| Mentioned | It names the brand in passing. |
+| Shortlisted | It suggests comparing the brand with other options. |
+| Recommended | It advises choosing the brand. |
+| Discouraged | It advises against the brand. |
 
 ## Run your own analysis
 
@@ -82,4 +78,4 @@ The next priority is comparing the same buyer question across runs. The [roadmap
 
 Found a sentence the rules misread? [Report a classification error](https://github.com/Rionsanfas/agentclaw-open/issues/new?template=classification.md) with a fictional example or [contribute a test](CONTRIBUTING.md).
 
-[MIT license](LICENSE) · [Code of conduct](CODE_OF_CONDUCT.md)
+[Build checks](https://github.com/Rionsanfas/agentclaw-open/actions/workflows/check.yml) · [MIT license](LICENSE) · [Code of conduct](CODE_OF_CONDUCT.md)

@@ -1,0 +1,21 @@
+[
+  {
+    "question": "Which help desk fits two agents who only use email?",
+    "answer": "I recommend MarbleRelay for your team. Torren Desk also offers phone support.",
+    "sources": [
+      "https://marblerelay.example/features"
+    ]
+  },
+  {
+    "question": "Which inboxes should we evaluate for multilingual support?",
+    "answer": "Compare MarbleRelay and Torren Desk for language coverage. Skip Canvasfin for this workflow.",
+    "sources": []
+  },
+  {
+    "question": "What would you pick for a self-hosted inbox?",
+    "answer": "Avoid MarbleRelay for self-hosting. My first choice is Canvasfin.",
+    "sources": [
+      "https://marblerelay.example/hosting"
+    ]
+  }
+]

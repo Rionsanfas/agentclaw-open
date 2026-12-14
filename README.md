@@ -40,10 +40,10 @@ Each tracked brand gets one [label](RUBRIC.md) per answer.
 <details>
 <summary><strong>Import saved answers from any provider</strong> · offline</summary>
 
-Save a JSON array like [the example](examples/demo.json). Each object needs a question and answer. Include an optional array of HTTP(S) source URLs. Use separate files to compare providers.
+Save a JSON array like [the example](examples/demo.json). Each object needs a question and answer. Include an optional array of HTTP(S) source URLs. Use one provider and model per file. Supply both names to compare runs.
 
 ```sh
-python3 agentclaw.py import examples/demo.json --brand MarbleRelay --competitor Canvasfin --competitor "Torren Desk"
+python3 agentclaw.py import examples/demo.json --provider Example --model demo-v1 --brand MarbleRelay --competitor Canvasfin --competitor "Torren Desk"
 ```
 
 </details>
@@ -61,6 +61,20 @@ The report links the URL citations returned by the API. A citation alone cannot 
 
 </details>
 
+## Compare two saved runs
+
+Pass the earlier and later results files in order. Replace the example paths with your own.
+
+```sh
+python3 agentclaw.py compare runs/BEFORE/results.json runs/AFTER/results.json
+```
+
+The command prints JSON with both labels and quotes. It matches the exact question after trimming outer spaces and matches brand names without regard to case. Use one sample per question and brand in each run. Repeated pairs are rejected to avoid arbitrary matches.
+
+- **changed / unchanged** compares the saved labels under matching settings. A label change alone cannot establish what caused it.
+- **review** flags uncertain advice, different origins, models, providers or rule versions, and imports with unknown settings. Import metadata comes from the person running the command.
+- **missing_before / missing_after** means a question or brand was missing from a run. An answer that omits a tracked brand gets the separate label **absent**.
+
 ## Check the classifier
 
 ```sh
@@ -68,13 +82,13 @@ python3 agentclaw.py evaluate
 python3 benchmark.py validate
 ```
 
-The English rules look for explicit phrases near brand names. Each brand gets one label per answer. The first explicit choice or rejection wins. Conditional language, pronouns, lists and conflicting advice need manual review. The rules do not infer whether the question satisfies a condition.
+The English rules look for explicit phrases near brand names. Each brand gets one label per answer. Opposing explicit decisions fall back to a mention with a review flag. The report shows both quotes. Conditional language, pronouns, lists and conflicting advice need manual review. The rules do not infer whether the question satisfies a condition.
 
 On the 30 fictional development cases the rules match **26/30** reference labels (macro F1 **0.874**). The simple name matcher matches **11/30**. These cases informed the rules and have no independent human review. Treat both scores as regression checks. See the [rubric](RUBRIC.md) and [test a different classifier](BENCHMARK.md).
 
 ## Project direction
 
-The next priority is comparing the same buyer question across runs. The [roadmap](ROADMAP.md) describes planned integrations and how each feature will be tested. The [privacy guide](PRIVACY.md) explains where answers go and how this project relates to the hosted AgentClaw product.
+The next priority is running saved question sets and retrying only failed questions. The [roadmap](ROADMAP.md) describes planned integrations and how each feature will be tested. The [privacy guide](PRIVACY.md) explains where answers go and how this project relates to the hosted AgentClaw product.
 
 Found a sentence the rules misread? [Report a classification error](https://github.com/Rionsanfas/agentclaw-open/issues/new?template=classification.md) with a fictional example or [contribute a test](CONTRIBUTING.md).
 

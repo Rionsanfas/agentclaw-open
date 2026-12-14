@@ -13,37 +13,64 @@ from urllib.parse import urlsplit
 import benchmark
 
 ROOT = Path(__file__).resolve().parent
-RULES = [
-    ("discouraged", r"(?:avoid|skip|rule out|don't choose|do not recommend|wouldn't recommend)\s+$"),
-    ("recommended", r"(?:recommend|my first choice is|best pick[^:]*:|go with|choose|use|pick|start with)\s+$"),
-    ("shortlisted", r"(?:compare|comparison with|evaluate|shortlist(?: would be| is)?|trial|consider)\s+(?:[^.!?]{1,60}\s+(?:and|or|with)\s+)?$"),
-]
+RULE_VERSION = "2"
+NEGATION = r"\b(?:do not|would not|cannot|can't|don't|wouldn't|shouldn't|should not|never|not)"
+DIRECTIVE = r"(?:recommend|choose|use|pick|go with|start with)"
+SHORTLIST = re.compile(
+    r"\b(?:compare|comparison with|evaluate|shortlist(?: would be| is)?|trial|consider)"
+    r"\s+(?:[^.!?]{1,60}\s+(?:and|or|with)\s+)?$"
+)
+
+
+def signal(prefix, suffix):
+    """Return a local decision cue, or a reason to defer to a reader."""
+    if re.match(r"\s+is worth (?:a look|evaluating)", suffix):
+        return "shortlisted"
+    if re.search(r"\b(?:if|unless)\b", prefix + " " + suffix):
+        return "conditional"
+    if re.search(NEGATION + r"\s+(?:avoid|skip|rule out)\s+$", prefix):
+        return "negated rejection"
+    if re.search(r"\b(?:i|we|they) (?:don't|do not|never) use\s+$", prefix):
+        return "mentioned"
+    if re.search(NEGATION + r"\s+(?:\w+ly\s+)?" + DIRECTIVE + r"\s+$", prefix):
+        return "discouraged"
+    if re.search(r"\b(?:avoid|skip|rule out)\s+$", prefix):
+        return "discouraged"
+    if re.search(r"\b(?:i|we|they|you|customers|users)\s+(?:use|choose|pick)\s+$", prefix):
+        return "mentioned"
+    if re.search(r"\b(?:my first choice is|best pick[^:]*:|" + DIRECTIVE + r")\s+$", prefix):
+        return "recommended"
+    if SHORTLIST.search(prefix) or re.match(
+        r"\s+(?:is a candidate|are candidates) to (?:evaluate|consider)",
+        suffix,
+    ):
+        return "shortlisted"
+    return "mentioned"
 
 
 def classify(answer, brand, aliases=()):
     names = "|".join(re.escape(n) for n in [brand, *aliases])
     target = re.compile(rf"(?<!\w)(?:{names})(?!\w)", re.I)
-    result = {"label": "absent", "evidence": None}
+    evidence = {}
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer):
         visible = re.sub(r"https?://\S+", "", sentence, flags=re.I)
         visible = visible.replace("*", "").replace("’", "'")
         for match in target.finditer(visible):
-            prefix = visible[:match.start()].lower()
-            suffix = visible[match.end():].lower()
-            if result["label"] == "absent":
-                result = {"label": "mentioned", "evidence": sentence}
-            if re.search(r"\b(?:if|unless)\b", prefix):
-                continue
-            for label, pattern in RULES:
-                if re.search(pattern, prefix):
-                    if label == "recommended" and re.search(r"\b(?:not|never|don't|wouldn't)\s+\w+\s+$", prefix):
-                        break
-                    if label != "shortlisted":
-                        return {"label": label, "evidence": sentence}
-                    result = {"label": label, "evidence": sentence}
-            if re.match(r"\s+(?:is worth (?:a look|evaluating)|(?:is a candidate|are candidates) to (?:evaluate|consider))", suffix):
-                result = {"label": "shortlisted", "evidence": sentence}
-    return result
+            cue = signal(visible[:match.start()].lower(), visible[match.end():].lower())
+            evidence.setdefault(cue, sentence)
+    if not evidence:
+        return {"label": "absent", "evidence": None}
+    if "recommended" in evidence and "discouraged" in evidence:
+        return {"label": "mentioned", "review": "conflicting advice",
+                "evidence": next(iter(evidence.values())),
+                "conflicting_quotes": [evidence["recommended"], evidence["discouraged"]]}
+    for label in ("discouraged", "recommended", "shortlisted"):
+        if label in evidence:
+            return {"label": label, "evidence": evidence[label]}
+    for reason in ("conditional", "negated rejection"):
+        if reason in evidence:
+            return {"label": "mentioned", "evidence": evidence[reason], "review": reason}
+    return {"label": "mentioned", "evidence": evidence["mentioned"]}
 
 
 def parse_response(payload):
@@ -130,7 +157,12 @@ a,strong{color:#006951}p{white-space:pre-wrap;overflow-wrap:anywhere}summary{cur
         page.append(f'<article><h2>{escape(row["question"])}</h2>')
         for name, finding in row["brands"].items():
             page.append(f'<p><strong>{escape(name)}</strong> · {finding["label"]}')
-            if finding["evidence"]:
+            if finding.get("review"):
+                page.append(" · Review required (" + escape(finding["review"]) + ")")
+            if finding.get("conflicting_quotes"):
+                for quote in dict.fromkeys(finding["conflicting_quotes"]):
+                    page.append("<br>" + escape(quote))
+            elif finding["evidence"]:
                 page.append("<br>" + escape(finding["evidence"]))
             page.append("</p>")
         page.append(f'<details><summary>Full answer</summary><p>{escape(row["answer"])}</p></details>')
@@ -145,22 +177,33 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("demo")
     commands.add_parser("evaluate")
+    compare = commands.add_parser("compare", help="Compare saved results locally as JSON")
+    compare.add_argument("before", type=Path)
+    compare.add_argument("after", type=Path)
     for name in ("import", "scan"):
         command = commands.add_parser(name)
         command.add_argument("--brand", required=True)
         command.add_argument("--competitor", action="append", default=[])
         if name == "import":
             command.add_argument("file", type=Path)
+            command.add_argument("--provider")
+            command.add_argument("--model")
         else:
             command.add_argument("--question", required=True)
             command.add_argument("--model", required=True)
     args = parser.parse_args()
+    if args.command == "compare":
+        from comparison import compare_runs
+        runs = [json.loads(path.read_text(encoding="utf-8")) for path in (args.before, args.after)]
+        print(json.dumps(compare_runs(*runs), indent=2, ensure_ascii=False))
+        return
     if args.command == "evaluate":
         gold = benchmark.load_dataset(benchmark.DATASET)
         predictions = {key: classify(row["answer"], row["brand"], row["aliases"])
                        for key, row in gold.items()}
         print(json.dumps(benchmark.score(gold, predictions), indent=2, ensure_ascii=False))
         return
+    provider = model = None
     if args.command == "demo":
         brands = ["MarbleRelay", "Torren Desk", "Canvasfin"]
         origin = "Fictional demo"
@@ -168,19 +211,25 @@ def main():
     else:
         brands = [b.strip() for b in [args.brand, *args.competitor]]
         if args.command == "import":
+            provider = (args.provider or "").strip() or None
+            model = (args.model or "").strip() or None
             origin = "Imported answers"
             rows = json.loads(args.file.read_text(encoding="utf-8"))
         else:
             validate_brands(brands)
+            if not args.model.strip():
+                raise ValueError("The model is empty")
             if not args.question.strip():
                 raise ValueError("The question is empty")
+            provider, model = "OpenAI", args.model
             origin = "OpenAI API · " + args.model
             rows = [ask(args.question, args.model)]
     results = analyze(rows, brands)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     folder = Path("runs") / stamp
     folder.mkdir(parents=True)
-    data = {"origin": origin, "timestamp": stamp, "results": results}
+    data = {"origin": origin, "timestamp": stamp, "results": results,
+            "provider": provider, "model": model, "rules": RULE_VERSION}
     (folder / "results.json").write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     path = folder / "report.html"
     path.write_text(report(results, origin), encoding="utf-8")

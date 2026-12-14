@@ -7,14 +7,16 @@ The goal is to let a developer reproduce a buyer question, inspect the answer, a
 - Run a [fictional demo](docs/demo.md) or import saved answers locally.
 - Ask one buyer question through the OpenAI Responses API with web search. Automated tests use a simulated response. Live provider verification is pending.
 - Review five English labels, matching sentences and source links in HTML and JSON.
+- Compare two saved runs locally with [the comparison command](README.md#compare-two-saved-runs). Inspect both quotes, missing pairs and changes in scan settings.
+- Flag conflicting recommendations and conditional advice for human review.
 - Score a classifier against 30 fictional cases. The [benchmark](BENCHMARK.md) exports unlabeled examples and reports mistakes by label.
 
 ## Next milestones
 
 | Priority | User outcome | How we’ll check it |
 | --- | --- | --- |
-| 1 · Repeat scans | Save a question set and compare two runs side by side. | Match by question, brand and provider. Flag missing answers, errors and model changes separately. Show the before and after quotes. |
-| 2 · Better evidence | See where a rule is uncertain or misses a condition. | Add paired cases covering negation, conflicting advice and multiple brands. Review labels independently and publish disagreements and per-label scores. |
+| 1 · Repeat scans | Run a saved question set, resume partial scans and inspect changes in HTML. | Verify the live OpenAI path first. Simulate a mid-run failure, preserve completed answers, retry only failures and show missing data separately from absence. |
+| 2 · Better evidence | See where a rule is uncertain or misses a condition. | Expand paired tests to cover quoted claims, pronouns, buyer constraints and indirect advice. Review labels independently and publish disagreements and per-label scores. |
 | 3 · More providers | Run the same questions with Gemini and Claude using your own keys. | Test each adapter against saved responses and a live smoke test. Preserve model identity and distinguish provider citations from links in ordinary text. |
 | 4 · Automation | Read a saved report through MCP and send an optional webhook on completion. | Start with read-only access to a selected run. Test that external delivery is disabled by default and excludes keys and raw answers. |
 

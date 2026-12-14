@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import benchmark
+import sources as source_report
 
 ROOT = Path(__file__).resolve().parent
 RULE_VERSION = "3"
@@ -166,6 +167,8 @@ def analyze(rows, brands):
             or not urlsplit(url).hostname for url in sources
         ):
             raise ValueError("Expected a list of HTTP(S) source URLs")
+        for url in sources:
+            source_report.page_key(url)
         question = row["question"]
         named = [name for name in brands if classify(question, name, brands=brands)["label"] != "absent"]
         result = {"question": question, "answer": row["answer"], "sources": list(dict.fromkeys(sources)),
@@ -186,7 +189,7 @@ def validate_brands(brands):
         raise ValueError("Supply distinct, nonempty brand names")
 
 
-def report(results, origin, pending=0):
+def report(results, origin, pending=0, summary=None):
     page = ['''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AgentClaw Open | Answer review</title>
@@ -195,7 +198,7 @@ body{background:#fafafa;color:#141414;font:16px/1.55 system-ui;margin:5% auto;pa
 h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.05em;margin:.2em 0}
 h2{font-size:20px}section,article{background:white;border:1px solid #ddd;border-radius:14px;padding:20px;margin:20px 0;overflow:auto}
 table{width:100%;text-align:right;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #eee}th:first-child{text-align:left}
-a,strong{color:#111}p{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer}
+a,strong{color:#111}article,th{overflow-wrap:anywhere}article:target{border-color:#111}details{margin:12px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer}
 </style><strong>AGENTCLAW OPEN</strong><h1>Answer review</h1>''',
             f'{escape(origin)} · {len(results)} answers · Rule-based estimates',
             f' · {pending} incomplete' if pending else '']
@@ -213,8 +216,10 @@ a,strong{color:#111}p{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor
             page.extend(f"<td>{labels.count(label)}</td>" for label in (*benchmark.LABELS, "review"))
             page.append("</tr>")
         page.append("</table></section>")
-    for row in results:
-        page.append(f'<article><h2>{escape(row["question"])}</h2>')
+    if summary:
+        page.append(source_report.render(summary))
+    for number, row in enumerate(results, 1):
+        page.append(f'<article id="answer-{number}"><h2>{number}. {escape(row["question"])}</h2>')
         if "sample" in row:
             page.append(f'Sample {row["sample"]}')
         if row.get("named_brands"):
@@ -257,6 +262,7 @@ def main():
     for name in ("import", "scan"):
         command = commands.add_parser(name)
         command.add_argument("--brand", required=True)
+        command.add_argument("--domain", action="append", default=[], metavar="BRAND=HOST")
         command.add_argument("--competitor", action="append", default=[])
         if name == "import":
             command.add_argument("file", type=Path)
@@ -270,6 +276,7 @@ def main():
     batch.add_argument("--model", required=True)
     batch.add_argument("--brand", required=True)
     batch.add_argument("--competitor", action="append", default=[])
+    batch.add_argument("--domain", action="append", default=[], metavar="BRAND=HOST")
     batch.add_argument("--repeat", type=int, default=1)
     batch.add_argument("--run", type=Path, help="New or existing run directory. Omit for preview.")
     batch.add_argument("--retry-failed", action="store_true")
@@ -299,10 +306,12 @@ def main():
     provider = model = None
     if args.command == "demo":
         brands = ["MarbleRelay", "Torren Desk", "Canvasfin"]
+        owners = {"marblerelay.example": "MarbleRelay", "canvasfin.example": "Canvasfin"}
         origin = "Fictional demo"
         rows = json.loads((ROOT / "examples/demo.json").read_text(encoding="utf-8"))
     else:
         brands = [b.strip() for b in [args.brand, *args.competitor]]
+        owners = source_report.domain_map(args.domain, brands)
         if args.command == "import":
             provider = (args.provider or "").strip() or None
             model = (args.model or "").strip() or None
@@ -318,14 +327,15 @@ def main():
             origin = "OpenAI API · " + args.model
             rows = [ask(args.question, args.model)]
     results = analyze(rows, brands)
+    summary = source_report.summarize(results, brands, owners)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     folder = Path("runs") / stamp
     folder.mkdir(parents=True)
-    data = {"origin": origin, "timestamp": stamp, "results": results,
+    data = {"source_summary": summary, "origin": origin, "timestamp": stamp, "results": results,
             "provider": provider, "model": model, "rules": RULE_VERSION}
     (folder / "results.json").write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     path = folder / "report.html"
-    path.write_text(report(results, origin), encoding="utf-8")
+    path.write_text(report(results, origin, summary=summary), encoding="utf-8")
     print(path.resolve())
 
 

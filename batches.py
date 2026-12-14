@@ -4,6 +4,8 @@ import os
 from datetime import datetime, timezone
 from urllib.error import HTTPError
 
+from sources import domain_map, summarize
+
 
 def save(path, content):
     temp = path.with_suffix(path.suffix + ".tmp")
@@ -25,6 +27,7 @@ def lock(stream):
 
 
 def execute(args, brands, version, ask, analyze, report):
+    owners = domain_map(getattr(args, "domain", []), brands)
     questions = json.loads(args.file.read_text(encoding="utf-8"))
     if not isinstance(questions, list) or not questions or any(
         not isinstance(q, str) or not q.strip() for q in questions
@@ -58,6 +61,10 @@ def execute(args, brands, version, ask, analyze, report):
             state = {"config": config, "timestamp": datetime.now(timezone.utc).isoformat(),
                      "tasks": [{"question": q, "sample": i, "status": "pending"}
                                for q in questions for i in range(1, args.repeat + 1)]}
+        if not owners:
+            owners = state.get("domain_map", {})
+        state["domain_map"] = owners
+        save(checkpoint, json.dumps(state, ensure_ascii=False))
         for task in state["tasks"]:
             if task["status"] == "done":
                 continue
@@ -85,10 +92,11 @@ def execute(args, brands, version, ask, analyze, report):
         rows = [t["result"] for t in state["tasks"] if t["status"] == "done"]
         incomplete = [t for t in state["tasks"] if t["status"] != "done"]
         origin = "OpenAI API · " + args.model
-        data = {"origin": origin, "provider": "OpenAI", "model": args.model, "rules": version,
+        summary = summarize(rows, brands, owners)
+        data = {"source_summary": summary, "origin": origin, "provider": "OpenAI", "model": args.model, "rules": version,
                 "results": rows, "timestamp": state["timestamp"], "incomplete": incomplete}
         save(folder / "results.json", json.dumps(data, indent=2, ensure_ascii=False))
-        save(folder / "report.html", report(rows, origin, len(incomplete)))
+        save(folder / "report.html", report(rows, origin, len(incomplete), summary=summary))
         print((folder / "report.html").resolve())
         if incomplete:
             raise ValueError(f"{len(incomplete)} incomplete samples. Inspect results.json before retrying.")

@@ -35,6 +35,23 @@ Each tracked brand gets one [label](RUBRIC.md) per answer.
 | Recommended | It advises choosing the brand. |
 | Discouraged | It advises against the brand. |
 
+## See who got picked
+
+In the demo, MarbleRelay appears as a source in two answers. Open **Competitor picks** and select **Answer 3** to see why a citation can be misleading. The answer lists MarbleRelay’s hosting page while recommending Canvasfin.
+
+Use `--domain` with `import`, `scan` or `batch` to identify sites in the report.
+
+```sh
+python3 agentclaw.py import examples/demo.json --brand MarbleRelay --competitor Canvasfin \
+  --domain MarbleRelay=marblerelay.example --domain Canvasfin=canvasfin.example
+```
+
+- Each host and page counts once per completed answer. Ordinary section links share a page. The original URLs stay with each answer.
+- A domain includes its subdomains. The most specific mapping wins. Unmapped hosts stay unclassified. Resuming a batch keeps its mappings unless you supply a replacement set.
+- Competitor picks exclude shared recommendations and decisions flagged for review. A source appearing in the same answer does not prove it influenced the choice.
+
+The JSON field `source_summary` includes `domains`, `pages` and `competitor_picks`. Answer numbers start at 1 in the order of `results`. All grouping runs locally without fetching pages.
+
 ## Run your own analysis
 
 <details>

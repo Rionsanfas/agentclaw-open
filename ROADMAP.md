@@ -13,6 +13,7 @@ The goal is to let a developer reproduce a buyer question, inspect the answer, a
 - Preview and resume repeated question sets with per-sample checkpoints. The report separates named questions, discovery questions and uncertain labels.
 - Compare quotes, answers, URL changes and provider citation metadata in JSON or HTML.
 - Compare two Search Console Pages CSV exports locally and count exact matches in saved answer sources.
+- [Inspect competitor picks](README.md#see-who-got-picked) alongside owned sources. Count distinct answers per page and host, then jump to the evidence.
 
 ## Next milestones
 
@@ -28,10 +29,10 @@ A buyer asks “Which shared inbox can my team self-host?” We should be able t
 
 ### 2. Citation and decision evidence
 
-For each question, show the exact URLs cited when a competitor wins, when the target wins and when the target is discouraged. Group sources into owned, competitor, third-party and unclassified domains. Preserve the original URL alongside any normalized grouping key.
+For each question, show the exact URLs cited when a competitor wins, when the target wins and when the target is discouraged. Add an explicit third-party category to the current owned, competitor and unclassified groups.
 
 - Connect saved provider citation spans to the exact answer passages in the report. Verify whether a source supports the specific claim before drawing conclusions.
-- Count a URL at most once per answer. Allow a reader to inspect every underlying quote. Flag previously unseen alternatives for confirmation before adding them to a tracked set.
+- Flag previously unseen alternatives for confirmation before adding them to a tracked set.
 - Expand paired tests for quoted claims, pronouns, buyer constraints and indirect advice. Review labels independently and publish disagreements and per-label scores.
 
 **Acceptance example.** The [self-hosting demo](docs/demo.md) cites MarbleRelay while recommending Canvasfin. Keep the citation, the rejection and the competitor recommendation visible together. A source appearing alongside a decision does not establish causation.
